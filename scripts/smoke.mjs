@@ -11,7 +11,7 @@
   静的書き出しは basePath 付きで配信されるので、out/ を
   moneyBAGS/ という名前で見せてから開く。
 */
-import { chromium } from "playwright";
+import { launchChromium } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync, symlinkSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -31,7 +31,7 @@ const BASE = `http://localhost:${PORT}/moneyBAGS/`;
 const fail = (m) => { console.error('FAIL: ' + m); process.exitCode = 1; };
 const ok = (m) => console.log('ok  - ' + m);
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 // iPhone 相当の画面で確認する
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ja-JP' });
 const page = await ctx.newPage();

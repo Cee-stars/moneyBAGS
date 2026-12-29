@@ -92,6 +92,18 @@ export function parseBackup(text: string): { ok: true; data: Backup } | { ok: fa
     ) {
       return { ok: false, reason: "記録の中身が壊れています。読み込みを中止しました。" };
     }
+    /*
+      日付は「形」まで見る。YYYY-MM-DD でないものが1件混じると、
+      索引の範囲検索（getTxnsBetween）に掛からず、**保存はされているのに
+      どの月の画面にも出てこない**。消えるより見つけにくい壊れ方なので、
+      読み込む前に止める。
+    */
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+      return {
+        ok: false,
+        reason: `日付の形がおかしい記録があります（${t.date}）。読み込みを中止しました。`,
+      };
+    }
   }
   return { ok: true, data: b as Backup };
 }
@@ -116,6 +128,13 @@ export async function restoreBackup(data: Backup): Promise<RestoreResult> {
     // 古い・手で編集したファイルに背景の設定が入っていても無視する。
     // 画像がない端末で「写真あり」の設定だけ入ると、嘘の状態になる。
     if (SKIP_SETTING_KEYS.includes(s.key)) continue;
+    /*
+      最後に書き出した日時はファイルから採らない。
+      3ヶ月前のファイルを読むとこの日付も3ヶ月前に戻り、
+      **今日書き出したのに「7日以上書き出していません」**と出る。
+      この日付はバックアップの命綱なので、嘘をつかせない。
+    */
+    if (s.key === "lastBackupAt") continue;
     await setSetting(s.key, s.value);
   }
   return { added, replaced };

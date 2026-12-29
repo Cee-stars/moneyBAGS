@@ -107,7 +107,10 @@ function Budget({
   daysLeft: number;
   month: number;
 }) {
-  const spent = sumMoney(state.txns.map((t) => money(t.amountMinor, "JPY")));
+  // 記録が持っている通貨をそのまま使う。"JPY" を書き足すと、lib/money.ts の
+  // 「通貨が違う金額は足せない」という守りが原理的に発火しなくなる。
+  // 外貨のサブスクやCSV取込で書き込み経路が増えたとき、合計が静かにずれる。
+  const spent = sumMoney(state.txns.map((t) => money(t.amountMinor, t.currency)));
   const recordedDays = new Set(state.txns.map((t) => t.date)).size;
   const uncategorized = state.txns.filter((t) => t.categoryId === null).length;
 

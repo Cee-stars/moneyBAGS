@@ -21,7 +21,7 @@
   その要素の実際の色と、文字を消した状態の同じ場所の地の色を比べる。
   地の最悪の1点でも 4.5:1 を割ったら不合格。
 */
-import { chromium } from "playwright";
+import { launchChromium } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync, symlinkSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -49,7 +49,7 @@ const server = spawn("python3", ["-m", "http.server", String(PORT), "--directory
 await new Promise((r) => setTimeout(r, 1500));
 const BASE = `http://localhost:${PORT}/moneyBAGS/`;
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ja-JP" });
 const page = await ctx.newPage();
 let failures = 0;

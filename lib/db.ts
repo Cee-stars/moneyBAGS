@@ -104,8 +104,30 @@ function run<T>(
       new Promise<T>((resolve, reject) => {
         const tx = db.transaction(storeName, mode);
         const req = body(tx.objectStore(storeName));
-        req.onsuccess = () => resolve(req.result);
+        let result: T;
+
+        /*
+          req.onsuccess では解決しない。**確定（tx.oncomplete）を待つ。**
+
+          IndexedDB は要求が通った時点で onsuccess を出すが、その後に
+          トランザクションが中断すると中身は入らない。onsuccess で解決すると
+          「保存しました」と言ったのに入っていない、が起こる。
+
+          これが効くのは記録画面（app/add/page.tsx）との組み合わせ。
+          await putTxn のあとで下書き（mb.draft）を消しているので、
+          未確定の成功で消すと、その金額は画面の表示以外どこにも無くなる。
+          1打鍵ごとの下書き保存という安全装置を、自分で解除することになる。
+
+          **下書きを消すのは確定のあと。この順番を崩さないこと。**
+          読み取りも同じ形にしてある（規則を1つに保つため。実測で差は出ない）。
+        */
+        req.onsuccess = () => {
+          result = req.result;
+        };
         req.onerror = () => reject(req.error ?? new Error("保存に失敗しました"));
+        tx.oncomplete = () => resolve(result);
+        tx.onabort = () => reject(tx.error ?? new Error("保存が取り消されました"));
+        tx.onerror = () => reject(tx.error ?? new Error("保存に失敗しました"));
       }),
   );
 }

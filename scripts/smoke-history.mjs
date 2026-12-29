@@ -8,7 +8,7 @@
   家計簿の本体は「1日に何へ何円使ったか」が後から見られること。
   入れる側だけ動いていても意味がないので、入れる→見る→直す→消すまで通す。
 */
-import { chromium } from "playwright";
+import { launchChromium } from "./browser.mjs";
 import { spawn } from "node:child_process";
 import { mkdtempSync, symlinkSync, rmSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,7 +32,7 @@ const fail = (m) => {
 };
 const ok = (m) => console.log("ok  - " + m);
 
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: "ja-JP" });
 const page = await ctx.newPage();
 const errors = [];
