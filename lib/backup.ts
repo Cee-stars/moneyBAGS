@@ -9,9 +9,19 @@
   書き出せても読み込めないバックアップは意味がないので、復元も同じ重さで作る。
 */
 
-import { getAllSettings, getAllTxns, putTxn, setSetting, SETTING_KEY, type Txn } from "./db.ts";
+import {
+  getAllSettings,
+  getAllTxns,
+  getAllWants,
+  putTxn,
+  putWant,
+  setSetting,
+  SETTING_KEY,
+  type Txn,
+} from "./db.ts";
+import type { Want } from "./wants.ts";
 
-export const BACKUP_VERSION = 1;
+export const BACKUP_VERSION = 2;
 
 /*
   背景写真をバックアップに入れるか — 入れない（2026-10-30 決定）。
@@ -43,11 +53,17 @@ export type Backup = {
   version: number;
   exportedAt: string;
   txns: Txn[];
+  /** version 2 から。古いファイルには入っていないので省略可。 */
+  wants?: Want[];
   settings: { key: string; value: unknown }[];
 };
 
 export async function buildBackup(): Promise<Backup> {
-  const [txns, settings] = await Promise.all([getAllTxns(), getAllSettings()]);
+  const [txns, settings, wants] = await Promise.all([
+    getAllTxns(),
+    getAllSettings(),
+    getAllWants(),
+  ]);
   return {
     app: "moneyBAGS",
     version: BACKUP_VERSION,
@@ -123,6 +139,10 @@ export async function restoreBackup(data: Backup): Promise<RestoreResult> {
     if (existing.has(t.id)) replaced += 1;
     else added += 1;
     await putTxn(t);
+  }
+  // 「ほしい」も戻す。古いファイル（version 1）には入っていないので、無ければ飛ばす。
+  for (const w of data.wants ?? []) {
+    await putWant(w);
   }
   for (const s of data.settings) {
     // 古い・手で編集したファイルに背景の設定が入っていても無視する。

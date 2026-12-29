@@ -81,6 +81,9 @@ export default function Home() {
           <Link href="/add/" className="btn primary">
             支出を記録する
           </Link>
+          <Link href="/want/" className="btn">
+            ほしいものを捕まえる
+          </Link>
           <Link href="/history/" className="btn">
             記録を見る
           </Link>

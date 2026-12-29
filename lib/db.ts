@@ -10,19 +10,22 @@
 
 import type { CurrencyCode } from "./money.ts";
 import { parseStoredImage, type StoredImage } from "./image.ts";
+import type { Want } from "./wants.ts";
 
 export const DB_NAME = "moneybags";
 /*
   2 で image ストアを足した（背景写真）。
   上げるときは onupgradeneeded が「無いものだけ作る」形になっているか確かめる。
   version 1 のまま使っている端末からも、既存の txn / settings はそのまま残る。
+  3 で want ストアを足した（「ほしい」を捕まえる）。
 */
-export const DB_VERSION = 2;
+export const DB_VERSION = 3;
 
 export const STORE = {
   txn: "txn",
   settings: "settings",
   image: "image",
+  want: "want",
 } as const;
 
 /*
@@ -83,6 +86,9 @@ export function openDB(): Promise<IDBDatabase> {
       */
       if (!db.objectStoreNames.contains(STORE.image)) {
         db.createObjectStore(STORE.image, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(STORE.want)) {
+        db.createObjectStore(STORE.want, { keyPath: "id" });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -157,6 +163,10 @@ export function getTxnsBetween(start: string, end: string): Promise<Txn[]> {
       }),
   );
 }
+
+export const putWant = (w: Want) => run(STORE.want, "readwrite", (s) => s.put(w));
+export const deleteWant = (id: string) => run(STORE.want, "readwrite", (s) => s.delete(id));
+export const getAllWants = () => run<Want[]>(STORE.want, "readonly", (s) => s.getAll());
 
 export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const row = await run<SettingsRow | undefined>(STORE.settings, "readonly", (s) => s.get(key));
